@@ -1,7 +1,7 @@
 # utils.py - Helper utilities
 # Various helper functions for the student management system
 import datetime
-import os
+import re
 
 # Grade thresholds
 GRADE_A = 90
@@ -36,38 +36,22 @@ def format_name(name, uppercase_last=False):
     return name
 
 
-# Format a student name for reports (last name uppercased)
+# Format a student name for reports (last name in upper case)
 def format_name_for_report(name):
     return format_name(name, uppercase_last=True)
 
 
 def validate_email(email):
-    if email is None:
+    if not email:
         return False
-    if "@" not in email:
-        return False
-    if "." not in email:
-        return False
-    parts = email.split("@")
-    if len(parts) != 2:
-        return False
-    if len(parts[0]) == 0:
-        return False
-    if len(parts[1]) == 0:
-        return False
-    return True
+    return bool(re.match(r'^[^@]+@[^@]+\.[^@]+$', email))
 
 
 def validate_phone(phone):
-    if phone is None:
+    if not phone:
         return False
-    digits = ""
-    for ch in phone:
-        if ch.isdigit():
-            digits += ch
-    if len(digits) < 10 or len(digits) > 15:
-        return False
-    return True
+    digits = re.sub(r'\D', '', phone)
+    return 10 <= len(digits) <= 15
 
 
 # Calculate letter grade from numeric average
