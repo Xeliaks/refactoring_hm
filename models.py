@@ -28,21 +28,21 @@ class Student:
         return self.name + " (" + str(self.student_id) + ")"
 
     def to_dict(self):
-        d = {}
-        d["name"] = self.name
-        d["student_id"] = self.student_id
-        d["email"] = self.email
-        d["grades"] = self.grades
-        d["attendance_count"] = self.attendance_count
-        d["year"] = self.year
-        d["major"] = self.major
-        d["phone"] = self.phone
-        d["address"] = self.address
-        d["emergency_contact"] = self.emergency_contact
-        d["enrollment_date"] = self.enrollment_date
-        d["is_international"] = self.is_international
-        d["final_grade"] = self.final_grade
-        d["gpa"] = self.gpa
-        d["warning"] = self.warning
-        d["status"] = self.status
-        return d
+        return {
+            "name": self.name,
+            "student_id": self.student_id,
+            "email": self.email,
+            "grades": self.grades,
+            "attendance_count": self.attendance_count,
+            "year": self.year,
+            "major": self.major,
+            "phone": self.phone,
+            "address": self.address,
+            "emergency_contact": self.emergency_contact,
+            "enrollment_date": self.enrollment_date,
+            "is_international": self.is_international,
+            "final_grade": self.final_grade,
+            "gpa": self.gpa,
+            "warning": self.warning,
+            "status": self.status,
+        }

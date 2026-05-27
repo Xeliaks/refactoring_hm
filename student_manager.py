@@ -156,13 +156,8 @@ class StudentManager:
             if include_summary:
                 lines.append("")
                 lines.append("-" * REPORT_LINE_WIDTH)
-                total_att = 0
-                warning_count = 0
-                for s in students:
-                    total_att += s.attendance_count
-                    if s.warning:
-                        warning_count += 1
-                avg_att = total_att / len(students) if students else 0
+                avg_att = sum(s.attendance_count for s in students) / len(students) if students else 0
+                warning_count = sum(1 for s in students if s.warning)
                 lines.append(f"  Total Students: {len(students)}")
                 lines.append(f"  Average Attendance: {avg_att:.1f}/{TOTAL_CLASSES} ({avg_att / TOTAL_CLASSES * 100:.0f}%)")
                 lines.append(f"  Students with Warnings: {warning_count}")
@@ -199,28 +194,21 @@ class StudentManager:
 
     def export_data(self, students, fmt, filepath):
         if fmt == "json":
-            data = []
-            for s in students:
-                d = {}
-                d["name"] = s.name
-                d["student_id"] = s.student_id
-                d["email"] = s.email
-                d["final_grade"] = s.final_grade
-                d["gpa"] = s.gpa
-                d["attendance_count"] = s.attendance_count
-                d["warning"] = s.warning
-                d["status"] = s.status
-                d["scholarship_eligible"] = s.scholarship_eligible
-                data.append(d)
+            data = [
+                {
+                    "name": s.name, "student_id": s.student_id, "email": s.email,
+                    "final_grade": s.final_grade, "gpa": s.gpa,
+                    "attendance_count": s.attendance_count, "warning": s.warning,
+                    "status": s.status, "scholarship_eligible": s.scholarship_eligible,
+                }
+                for s in students
+            ]
             result = json.dumps(data, indent=2)
         elif fmt == "csv":
-            result = "name,student_id,email,final_grade,gpa,attendance,warning,status\n"
-            for s in students:
-                result += f"{s.name},{s.student_id},{s.email},{s.final_grade},{s.gpa},{s.attendance_count},{s.warning},{s.status}\n"
+            rows = [f"{s.name},{s.student_id},{s.email},{s.final_grade},{s.gpa},{s.attendance_count},{s.warning},{s.status}" for s in students]
+            result = "name,student_id,email,final_grade,gpa,attendance,warning,status\n" + "\n".join(rows) + "\n"
         else:
-            result = ""
-            for s in students:
-                result += s.name + "|" + str(s.student_id) + "|" + str(s.final_grade) + "\n"
+            result = "".join(f"{s.name}|{s.student_id}|{s.final_grade}\n" for s in students)
 
         if filepath:
             with open(filepath, "w") as f:
@@ -231,49 +219,22 @@ class StudentManager:
         if not students:
             return {}
 
-        total_gpa = 0
-        gpas = []
-        for s in students:
-            if s.gpa is not None:
-                total_gpa += s.gpa
-                gpas.append(s.gpa)
+        from collections import Counter
 
-        avg_gpa = total_gpa / len(gpas) if gpas else 0
+        gpas = [s.gpa for s in students if s.gpa is not None]
+        avg_gpa = sum(gpas) / len(gpas) if gpas else 0
+        highest_gpa = max(gpas, default=0)
+        lowest_gpa = min(gpas, default=0)
 
-        highest_gpa = 0
-        lowest_gpa = 999
-        for g in gpas:
-            if g > highest_gpa:
-                highest_gpa = g
-            if g < lowest_gpa:
-                lowest_gpa = g
+        grade_counts = Counter(s.final_grade for s in students if s.final_grade)
+        a_count = grade_counts.get("A", 0)
+        b_count = grade_counts.get("B", 0)
+        c_count = grade_counts.get("C", 0)
+        d_count = grade_counts.get("D", 0)
+        f_count = grade_counts.get("F", 0)
 
-        a_count = 0
-        b_count = 0
-        c_count = 0
-        d_count = 0
-        f_count = 0
-        for s in students:
-            if s.final_grade == "A":
-                a_count += 1
-            elif s.final_grade == "B":
-                b_count += 1
-            elif s.final_grade == "C":
-                c_count += 1
-            elif s.final_grade == "D":
-                d_count += 1
-            elif s.final_grade == "F":
-                f_count += 1
-
-        warning_count = 0
-        for s in students:
-            if s.warning:
-                warning_count += 1
-
-        scholarship_count = 0
-        for s in students:
-            if s.scholarship_eligible:
-                scholarship_count += 1
+        warning_count = sum(1 for s in students if s.warning)
+        scholarship_count = sum(1 for s in students if s.scholarship_eligible)
 
         return {
             "total": len(students),
