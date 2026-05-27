@@ -8,7 +8,7 @@ Run: python3 main.py
 """
 from models import Student
 from student_manager import StudentManager
-from utils import get_current_semester, log_action
+from utils import get_current_semester, log_action, REPORT_LINE_WIDTH
 
 
 def create_sample_students():
@@ -51,10 +51,10 @@ def create_sample_students():
 
 
 def main():
-    print("=" * 60)
+    print("=" * REPORT_LINE_WIDTH)
     print("  STUDENT GRADE MANAGEMENT SYSTEM")
     print(f"  Semester: {get_current_semester()} 2026")
-    print("=" * 60)
+    print("=" * REPORT_LINE_WIDTH)
     print()
 
     # Initialize the manager
@@ -152,10 +152,10 @@ def main():
         print(f"      Message: {n['message']}")
     print()
 
-    print("=" * 60)
+    print("=" * REPORT_LINE_WIDTH)
     print("  Processing Complete.")
     print(f"  Total operations: {manager.processed_count}")
-    print("=" * 60)
+    print("=" * REPORT_LINE_WIDTH)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,26 @@
 import datetime
 import os
 
+# Grade thresholds
+GRADE_A = 90
+GRADE_B = 80
+GRADE_C = 70
+GRADE_D = 60
+
+# GPA conversion (divide numeric average by this to get 4.0 scale)
+GPA_SCALE = 25.0
+
+# Scholarship criteria
+SCHOLARSHIP_MIN_GRADE = 85
+SCHOLARSHIP_MIN_ATTENDANCE = 35
+
+# Attendance
+TOTAL_CLASSES = 40
+MIN_ATTENDANCE_PCT = 75
+
+# Report formatting
+REPORT_LINE_WIDTH = 60
+
 
 # Format a student name for display
 def format_name(name):
@@ -15,7 +35,7 @@ def format_name(name):
         return name
 
 
-# Format a student name for reports (same logic, slightly different)
+# Format a student name for reports (Last name uppercased)
 def format_name_for_report(name):
     parts = name.split(" ")
     if len(parts) == 2:
@@ -26,23 +46,13 @@ def format_name_for_report(name):
         return name
 
 
-# Format a student name for emails
-def format_name_for_email(name):
-    parts = name.split(" ")
-    if len(parts) >= 2:
-        return parts[0] + " " + parts[-1][0] + "."
-    return name
-
-
 def validate_email(email):
-    # Check if email is valid
     if email is None:
         return False
     if "@" not in email:
         return False
     if "." not in email:
         return False
-    # Make sure there's something before and after @
     parts = email.split("@")
     if len(parts) != 2:
         return False
@@ -54,7 +64,6 @@ def validate_email(email):
 
 
 def validate_phone(phone):
-    # Check if phone number is valid
     if phone is None:
         return False
     digits = ""
@@ -68,39 +77,16 @@ def validate_phone(phone):
 
 # Calculate letter grade from numeric average
 def get_letter_grade(avg):
-    if avg >= 90:
+    if avg >= GRADE_A:
         return "A"
-    elif avg >= 80:
+    elif avg >= GRADE_B:
         return "B"
-    elif avg >= 70:
+    elif avg >= GRADE_C:
         return "C"
-    elif avg >= 60:
+    elif avg >= GRADE_D:
         return "D"
     else:
         return "F"
-
-
-# This function was used for the old reporting system
-# Keeping it in case we need it again
-def generate_old_report(students, semester, year):
-    report = "SEMESTER REPORT\n"
-    report += "=" * 40 + "\n"
-    report += f"Semester: {semester} {year}\n"
-    report += f"Total Students: {len(students)}\n"
-    for s in students:
-        report += f"  {s.name}: {s.final_grade}\n"
-    return report
-
-
-# Another old function
-def export_to_xml(students):
-    xml = '<?xml version="1.0"?>\n<students>\n'
-    for s in students:
-        xml += f'  <student id="{s.student_id}">\n'
-        xml += f'    <name>{s.name}</name>\n'
-        xml += f'  </student>\n'
-    xml += '</students>'
-    return xml
 
 
 def get_current_semester():

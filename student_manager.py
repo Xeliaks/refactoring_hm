@@ -5,7 +5,11 @@ import datetime
 import json
 import os
 
-from utils import format_name, format_name_for_report, validate_email, log_action
+from utils import (
+    format_name_for_report, validate_email, log_action,
+    TOTAL_CLASSES, GPA_SCALE, SCHOLARSHIP_MIN_GRADE,
+    SCHOLARSHIP_MIN_ATTENDANCE, REPORT_LINE_WIDTH,
+)
 
 
 class StudentManager:
@@ -16,19 +20,15 @@ class StudentManager:
     def __init__(self):
         self.students = []
         self.processed_count = 0
-        self.error_log = []
         self.notification_log = []
-        self._cache = {}  # might be useful for performance later
 
     def add_student(self, student):
         self.students.append(student)
 
-    # This is the main processing method
     def process_students(self, mode, output_dir, send_notifications,
                          notification_prefix, min_attendance_pct,
                          include_warnings, export_format):
         results = []
-        # Process each student based on the mode
         for s in self.students:
             if mode == "grade":
                 # Calculate the average grade for the student
@@ -55,10 +55,10 @@ class StudentManager:
                     letter = "F"
 
                 s.final_grade = letter
-                s.gpa = avg / 25  # Convert to 4.0 scale
+                s.gpa = avg / GPA_SCALE
 
                 # Check scholarship eligibility
-                if avg >= 85 and s.attendance_count >= 35:
+                if avg >= SCHOLARSHIP_MIN_GRADE and s.attendance_count >= SCHOLARSHIP_MIN_ATTENDANCE:
                     s.scholarship_eligible = True
 
                 results.append(s)
@@ -79,9 +79,7 @@ class StudentManager:
 
             elif mode == "attendance":
                 # Calculate attendance percentage
-                total_classes = 40  # total classes in semester
-                attended = s.attendance_count
-                rate = attended / total_classes * 100
+                rate = s.attendance_count / TOTAL_CLASSES * 100
 
                 if rate < min_attendance_pct:
                     s.warning = True
@@ -116,20 +114,18 @@ class StudentManager:
 
         return results
 
-    # Generate a report for the students
     def generate_report(self, students, report_type, include_header,
                         include_summary, sort_by, output_file):
         lines = []
 
         if report_type == "grades":
             if include_header:
-                lines.append("=" * 60)
+                lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("STUDENT GRADES REPORT")
                 lines.append("Generated: " + datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-                lines.append("=" * 60)
+                lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("")
 
-            # Sort students
             if sort_by == "name":
                 sorted_students = sorted(students, key=lambda x: x.name)
             elif sort_by == "grade":
@@ -148,8 +144,7 @@ class StudentManager:
 
             if include_summary:
                 lines.append("")
-                lines.append("-" * 60)
-                # Calculate summary statistics
+                lines.append("-" * REPORT_LINE_WIDTH)
                 total_gpa = 0
                 count = 0
                 grade_counts = {"A": 0, "B": 0, "C": 0, "D": 0, "F": 0}
@@ -169,13 +164,12 @@ class StudentManager:
 
         elif report_type == "attendance":
             if include_header:
-                lines.append("=" * 60)
+                lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("STUDENT ATTENDANCE REPORT")
                 lines.append("Generated: " + datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-                lines.append("=" * 60)
+                lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("")
 
-            # Sort students
             if sort_by == "name":
                 sorted_students = sorted(students, key=lambda x: x.name)
             elif sort_by == "attendance":
@@ -187,14 +181,14 @@ class StudentManager:
 
             for s in sorted_students:
                 formatted = format_name_for_report(s.name)
-                rate = s.attendance_count / 40 * 100
+                rate = s.attendance_count / TOTAL_CLASSES * 100
                 status_mark = "⚠️" if s.warning else "✓"
-                line = f"  {formatted:<30} | Attended: {s.attendance_count}/40 ({rate:.0f}%) {status_mark}"
+                line = f"  {formatted:<30} | Attended: {s.attendance_count}/{TOTAL_CLASSES} ({rate:.0f}%) {status_mark}"
                 lines.append(line)
 
             if include_summary:
                 lines.append("")
-                lines.append("-" * 60)
+                lines.append("-" * REPORT_LINE_WIDTH)
                 total_att = 0
                 warning_count = 0
                 for s in students:
@@ -203,24 +197,24 @@ class StudentManager:
                         warning_count += 1
                 avg_att = total_att / len(students) if students else 0
                 lines.append(f"  Total Students: {len(students)}")
-                lines.append(f"  Average Attendance: {avg_att:.1f}/40 ({avg_att/40*100:.0f}%)")
+                lines.append(f"  Average Attendance: {avg_att:.1f}/{TOTAL_CLASSES} ({avg_att / TOTAL_CLASSES * 100:.0f}%)")
                 lines.append(f"  Students with Warnings: {warning_count}")
 
         elif report_type == "full":
             if include_header:
-                lines.append("=" * 60)
+                lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("FULL STUDENT REPORT")
                 lines.append("Generated: " + datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-                lines.append("=" * 60)
+                lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("")
 
             for s in students:
                 formatted = format_name_for_report(s.name)
-                rate = s.attendance_count / 40 * 100
+                rate = s.attendance_count / TOTAL_CLASSES * 100
                 lines.append(f"  {formatted}")
                 lines.append(f"    ID: {s.student_id} | Year: {s.year} | Major: {s.major}")
                 lines.append(f"    Grade: {s.final_grade or 'N/A'} | GPA: {s.gpa or 0:.2f}")
-                lines.append(f"    Attendance: {s.attendance_count}/40 ({rate:.0f}%)")
+                lines.append(f"    Attendance: {s.attendance_count}/{TOTAL_CLASSES} ({rate:.0f}%)")
                 lines.append(f"    Status: {s.status}")
                 if s.notes:
                     lines.append(f"    Notes: {'; '.join(s.notes)}")
@@ -266,12 +260,10 @@ class StudentManager:
                 f.write(result)
         return result
 
-    # Get statistics about students
     def get_statistics(self, students):
         if not students:
             return {}
 
-        # Calculate GPA statistics
         total_gpa = 0
         gpas = []
         for s in students:
@@ -281,7 +273,6 @@ class StudentManager:
 
         avg_gpa = total_gpa / len(gpas) if gpas else 0
 
-        # Find highest and lowest GPA
         highest_gpa = 0
         lowest_gpa = 999
         for g in gpas:
@@ -290,7 +281,6 @@ class StudentManager:
             if g < lowest_gpa:
                 lowest_gpa = g
 
-        # Count grades
         a_count = 0
         b_count = 0
         c_count = 0
@@ -308,13 +298,11 @@ class StudentManager:
             elif s.final_grade == "F":
                 f_count += 1
 
-        # Count attendance warnings
         warning_count = 0
         for s in students:
             if s.warning:
                 warning_count += 1
 
-        # Count scholarship eligible
         scholarship_count = 0
         for s in students:
             if s.scholarship_eligible:
@@ -335,7 +323,6 @@ class StudentManager:
             "pass_rate": round((a_count + b_count + c_count + d_count) / len(students) * 100, 1)
         }
 
-    # Search for students - might need this later
     def search_students(self, query, field):
         results = []
         for s in self.students:
