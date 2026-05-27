@@ -185,10 +185,15 @@ class StudentManager:
         report_text = "\n".join(lines)
 
         if output_file:
-            os.makedirs(os.path.dirname(output_file) if os.path.dirname(output_file) else ".", exist_ok=True)
-            with open(output_file, "w") as f:
-                f.write(report_text)
-            log_action("REPORT", f"Report saved to {output_file}")
+            try:
+                dir_name = os.path.dirname(output_file)
+                if dir_name:
+                    os.makedirs(dir_name, exist_ok=True)
+                with open(output_file, "w") as f:
+                    f.write(report_text)
+                log_action("REPORT", f"Report saved to {output_file}")
+            except OSError as e:
+                log_action("ERROR", f"Failed to save report to {output_file}: {e}")
 
         return report_text
 
@@ -211,8 +216,11 @@ class StudentManager:
             result = "".join(f"{s.name}|{s.student_id}|{s.final_grade}\n" for s in students)
 
         if filepath:
-            with open(filepath, "w") as f:
-                f.write(result)
+            try:
+                with open(filepath, "w") as f:
+                    f.write(result)
+            except OSError as e:
+                log_action("ERROR", f"Failed to export data to {filepath}: {e}")
         return result
 
     def get_statistics(self, students):
