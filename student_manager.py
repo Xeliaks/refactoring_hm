@@ -1,13 +1,12 @@
 # student_manager.py - Main business logic
 # This class handles everything related to student management
 # It processes grades, attendance, reports, and notifications
-import datetime
 import json
 import os
 
 from utils import (
-    format_name_for_report, validate_email, log_action,
-    TOTAL_CLASSES, GPA_SCALE, SCHOLARSHIP_MIN_GRADE,
+    format_name_for_report, validate_email, log_action, _now_str,
+    get_letter_grade, TOTAL_CLASSES, GPA_SCALE, SCHOLARSHIP_MIN_GRADE,
     SCHOLARSHIP_MIN_ATTENDANCE, REPORT_LINE_WIDTH,
 )
 
@@ -42,19 +41,7 @@ class StudentManager:
                 else:
                     avg = 0
 
-                # Determine the letter grade based on thresholds
-                if avg >= 90:
-                    letter = "A"
-                elif avg >= 80:
-                    letter = "B"
-                elif avg >= 70:
-                    letter = "C"
-                elif avg >= 60:
-                    letter = "D"
-                else:
-                    letter = "F"
-
-                s.final_grade = letter
+                s.final_grade = get_letter_grade(avg)
                 s.gpa = avg / GPA_SCALE
 
                 # Check scholarship eligibility
@@ -67,12 +54,11 @@ class StudentManager:
                 # Send notification if enabled
                 if send_notifications:
                     if validate_email(s.email):
-                        msg = notification_prefix + " " + s.name + ", your grade is " + letter
-                        msg += " (GPA: " + str(round(s.gpa, 2)) + ")"
+                        msg = f"{notification_prefix} {s.name}, your grade is {s.final_grade} (GPA: {round(s.gpa, 2)})"
                         self.notification_log.append({
                             "to": s.email,
                             "message": msg,
-                            "sent_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                            "sent_at": _now_str(),
                             "type": "grade"
                         })
                         log_action("NOTIFICATION", f"Grade notification sent to {s.email}")
@@ -89,11 +75,11 @@ class StudentManager:
                     # Send notification if enabled
                     if send_notifications:
                         if validate_email(s.email):
-                            msg = notification_prefix + " " + s.name + ", attendance warning: " + str(round(rate, 1)) + "%"
+                            msg = f"{notification_prefix} {s.name}, attendance warning: {round(rate, 1)}%"
                             self.notification_log.append({
                                 "to": s.email,
                                 "message": msg,
-                                "sent_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                "sent_at": _now_str(),
                                 "type": "attendance"
                             })
                             log_action("NOTIFICATION", f"Attendance warning sent to {s.email}")
@@ -122,7 +108,7 @@ class StudentManager:
             if include_header:
                 lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("STUDENT GRADES REPORT")
-                lines.append("Generated: " + datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+                lines.append(f"Generated: {_now_str()}")
                 lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("")
 
@@ -166,7 +152,7 @@ class StudentManager:
             if include_header:
                 lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("STUDENT ATTENDANCE REPORT")
-                lines.append("Generated: " + datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+                lines.append(f"Generated: {_now_str()}")
                 lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("")
 
@@ -204,7 +190,7 @@ class StudentManager:
             if include_header:
                 lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("FULL STUDENT REPORT")
-                lines.append("Generated: " + datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+                lines.append(f"Generated: {_now_str()}")
                 lines.append("=" * REPORT_LINE_WIDTH)
                 lines.append("")
 

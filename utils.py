@@ -25,25 +25,20 @@ REPORT_LINE_WIDTH = 60
 
 
 # Format a student name for display
-def format_name(name):
-    parts = name.split(" ")
+def format_name(name, uppercase_last=False):
+    parts = name.split()
     if len(parts) == 2:
-        return parts[1] + ", " + parts[0]
+        last = parts[1].upper() if uppercase_last else parts[1]
+        return f"{last}, {parts[0]}"
     elif len(parts) == 3:
-        return parts[2] + ", " + parts[0] + " " + parts[1]
-    else:
-        return name
+        last = parts[2].upper() if uppercase_last else parts[2]
+        return f"{last}, {parts[0]} {parts[1]}"
+    return name
 
 
-# Format a student name for reports (Last name uppercased)
+# Format a student name for reports (last name uppercased)
 def format_name_for_report(name):
-    parts = name.split(" ")
-    if len(parts) == 2:
-        return parts[1].upper() + ", " + parts[0]
-    elif len(parts) == 3:
-        return parts[2].upper() + ", " + parts[0] + " " + parts[1]
-    else:
-        return name
+    return format_name(name, uppercase_last=True)
 
 
 def validate_email(email):
@@ -99,6 +94,10 @@ def get_current_semester():
         return "Fall"
 
 
+def _now_str():
+    """Return the current datetime as a formatted string."""
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
 def log_action(action, details):
-    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[{timestamp}] {action}: {details}")
+    print(f"[{_now_str()}] {action}: {details}")
