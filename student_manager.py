@@ -24,81 +24,62 @@ class StudentManager:
     def add_student(self, student):
         self.students.append(student)
 
+    def _send_notification(self, email, message, notification_type):
+        """Append a notification entry to the log and record the action."""
+        self.notification_log.append({
+            "to": email,
+            "message": message,
+            "sent_at": _now_str(),
+            "type": notification_type,
+        })
+        log_action("NOTIFICATION", f"{notification_type.capitalize()} notification sent to {email}")
+
+    def _process_grade(self, student, send_notifications, notification_prefix):
+        """Calculate average grade, GPA, scholarship eligibility, and optionally notify."""
+        avg = sum(student.grades) / len(student.grades) if student.grades else 0
+        student.final_grade = get_letter_grade(avg)
+        student.gpa = avg / GPA_SCALE
+        if avg >= SCHOLARSHIP_MIN_GRADE and student.attendance_count >= SCHOLARSHIP_MIN_ATTENDANCE:
+            student.scholarship_eligible = True
+        if send_notifications and validate_email(student.email):
+            msg = f"{notification_prefix} {student.name}, your grade is {student.final_grade} (GPA: {round(student.gpa, 2)})"
+            self._send_notification(student.email, msg, "grade")
+
+    def _process_attendance(self, student, min_attendance_pct,
+                            send_notifications, notification_prefix, include_warnings):
+        """Flag low attendance, add a note, and optionally notify."""
+        rate = student.attendance_count / TOTAL_CLASSES * 100
+        if rate < min_attendance_pct:
+            student.warning = True
+            if include_warnings:
+                student.notes.append(f"Low attendance warning: {round(rate, 1)}%")
+            if send_notifications and validate_email(student.email):
+                msg = f"{notification_prefix} {student.name}, attendance warning: {round(rate, 1)}%"
+                self._send_notification(student.email, msg, "attendance")
+
+    def _process_status(self, student):
+        """Set academic status based on final grade and attendance warning."""
+        if student.final_grade == "F":
+            student.status = "probation"
+        elif student.warning:
+            student.status = "warning"
+        else:
+            student.status = "good_standing"
+
     def process_students(self, mode, output_dir, send_notifications,
                          notification_prefix, min_attendance_pct,
                          include_warnings, export_format):
-        results = []
+        """Dispatch per-student processing for the given mode."""
         for s in self.students:
             if mode == "grade":
-                # Calculate the average grade for the student
-                total = 0
-                count = 0
-                for g in s.grades:
-                    total = total + g
-                    count = count + 1
-                if count > 0:
-                    avg = total / count
-                else:
-                    avg = 0
-
-                s.final_grade = get_letter_grade(avg)
-                s.gpa = avg / GPA_SCALE
-
-                # Check scholarship eligibility
-                if avg >= SCHOLARSHIP_MIN_GRADE and s.attendance_count >= SCHOLARSHIP_MIN_ATTENDANCE:
-                    s.scholarship_eligible = True
-
-                results.append(s)
-                self.processed_count += 1
-
-                # Send notification if enabled
-                if send_notifications:
-                    if validate_email(s.email):
-                        msg = f"{notification_prefix} {s.name}, your grade is {s.final_grade} (GPA: {round(s.gpa, 2)})"
-                        self.notification_log.append({
-                            "to": s.email,
-                            "message": msg,
-                            "sent_at": _now_str(),
-                            "type": "grade"
-                        })
-                        log_action("NOTIFICATION", f"Grade notification sent to {s.email}")
-
+                self._process_grade(s, send_notifications, notification_prefix)
             elif mode == "attendance":
-                # Calculate attendance percentage
-                rate = s.attendance_count / TOTAL_CLASSES * 100
-
-                if rate < min_attendance_pct:
-                    s.warning = True
-                    if include_warnings:
-                        s.notes.append("Low attendance warning: " + str(round(rate, 1)) + "%")
-
-                    # Send notification if enabled
-                    if send_notifications:
-                        if validate_email(s.email):
-                            msg = f"{notification_prefix} {s.name}, attendance warning: {round(rate, 1)}%"
-                            self.notification_log.append({
-                                "to": s.email,
-                                "message": msg,
-                                "sent_at": _now_str(),
-                                "type": "attendance"
-                            })
-                            log_action("NOTIFICATION", f"Attendance warning sent to {s.email}")
-
-                results.append(s)
-                self.processed_count += 1
-
+                self._process_attendance(s, min_attendance_pct, send_notifications,
+                                         notification_prefix, include_warnings)
             elif mode == "status":
-                # Update student status based on grades and attendance
-                if s.final_grade == "F":
-                    s.status = "probation"
-                elif s.warning:
-                    s.status = "warning"
-                else:
-                    s.status = "good_standing"
-                results.append(s)
-                self.processed_count += 1
-
-        return results
+                self._process_status(s)
+            self.processed_count += 1
+        return list(self.students)
 
     def generate_report(self, students, report_type, include_header,
                         include_summary, sort_by, output_file):
