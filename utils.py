@@ -1,7 +1,15 @@
 # utils.py - Helper utilities
 # Various helper functions for the student management system
 import datetime
+import logging
 import re
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="[%(asctime)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+_logger = logging.getLogger(__name__)
 
 # Grade thresholds
 GRADE_A = 90
@@ -84,4 +92,4 @@ def _now_str():
 
 
 def log_action(action, details):
-    print(f"[{_now_str()}] {action}: {details}")
+    _logger.info("%s: %s", action, details)
